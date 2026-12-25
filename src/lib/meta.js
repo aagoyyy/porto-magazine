@@ -1,5 +1,5 @@
 import { about, contact } from "../data/profile";
-import { work } from "../data/work";
+import { showreel, work } from "../data/work";
 
 const { name } = about;
 
@@ -26,8 +26,7 @@ export const paths = ["/", ...work.map(({ slug }) => `/work/${slug}`)];
 // True while any stock clip or photo is still on the site.
 export const hasSamples =
   about.photoIsSample ||
-  work
-    .flatMap(({ videos }) => videos)
+  [showreel, ...work.flatMap(({ videos }) => videos)]
     .some(({ url }) =>
     url.startsWith("/sample/")
   );

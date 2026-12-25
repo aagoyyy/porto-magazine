@@ -6,20 +6,11 @@ export const about = {
   // file in public).
   photo: "/sample/camera.jpg",
   photoIsSample: true,
-  // Printed as an interview: a question, then the answer.
-  interview: [
-    [
-      "What part of the job do you like most?",
-      "The part most people never see: finding the one moment in a long take that makes someone stop scrolling.",
-    ],
-    [
-      "What did marketing teach you?",
-      "To ask what a video is for before I touch the timeline. Then I cut, animate and polish until it does that job and still feels effortless to watch.",
-    ],
-    [
-      "What are you open to?",
-      "Freelance projects and job opportunities. Got a project? WhatsApp. Hiring? Email works best.",
-    ],
+  // A 16:9 version that fills a computer screen. Optional.
+  photoWide: "/sample/camera-wide.jpg",
+  story: [
+    "I’m Yoga, a video editor and marketing creative in Indonesia. I like the part most people never see: finding the one moment in a long take that makes someone stop scrolling.",
+    "Working in marketing taught me to ask what a video is for before I touch the timeline. Then I cut, animate and polish until it does that job and still feels effortless to watch.",
   ],
   experience: [
     {
@@ -47,17 +38,14 @@ export const steps = [
   {
     title: "Tell me the goal",
     text: "Who is it for, where will it be posted, and what should people do after watching? A few lines and your raw files are enough.",
-    image: "/sample/notebook.jpg",
   },
   {
     title: "I find the story",
     text: "I go through every take, pick the strongest moments and build the pace around them. You see a first cut before any polish.",
-    image: "/sample/longform-1.jpg",
   },
   {
     title: "Polish and deliver",
     text: "Captions, motion, colour and sound come last, then you get the final files in the right size for each platform.",
-    image: "/sample/longform-2.jpg",
   },
 ];
 

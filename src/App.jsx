@@ -1,232 +1,269 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Grid3x3 } from "lucide-react";
+import Backdrop from "./components/Backdrop";
+import Compare from "./components/Compare";
+import Dial from "./components/Dial";
+import Focus from "./components/Focus";
+import { Meter, Timecode } from "./components/Meter";
 import Player from "./components/Player";
-import Sheet from "./components/Sheet";
+import Strip from "./components/Strip";
+import { about } from "./data/profile";
+import { showreel, work } from "./data/work";
 import { getMeta, paths } from "./lib/meta";
-import { pages } from "./pages/pages";
+import { modes } from "./lib/modes";
+import { About, Contact, Intro, Kind, Process } from "./views/panels";
 
-const NARROW = 820;
 const onServer = typeof window === "undefined";
-const isNarrow = () => window.innerWidth < NARROW;
+const measure = () => ({
+  narrow: window.innerWidth < 820 && window.innerHeight > window.innerWidth,
+  upright: window.innerHeight > window.innerWidth,
+});
+const looks = ["natural", "warm", "cold", "mono"];
+const find = (id) => modes.findIndex((mode) => mode.id === id);
+const last = work.at(-1);
 
-// Page numbers count from 0 here. In a spread, leaf n carries pages 2n and
-// 2n+1; on a phone every page is a leaf of its own.
-const toStop = (page, narrow) => (narrow ? page : Math.ceil(page / 2));
-
-function Page({ page, number, playing, open, goTo, shown }) {
-  return (
-    <section
-      className={`page page-${page.name} ${number % 2 ? "is-left" : "is-right"}`}
-      aria-label={`Page ${number + 1}, ${page.label}`}
-      inert={!shown}
-    >
-      {page.render({ playing, open, goTo })}
-      {!["cover", "back", "photo", "full", "portrait"].includes(page.name) && (
-        <footer>
-          <span>{number + 1}</span>
-          <span>{page.label}</span>
-        </footer>
-      )}
-    </section>
-  );
-}
+const panel = (id, props) => {
+  const item = work.find(({ slug }) => slug === id);
+  if (item) return <Kind item={item} {...props} />;
+  return { intro: <Intro {...props} />, process: <Process {...props} />, about: <About {...props} />, contact: <Contact {...props} /> }[id];
+};
 
 function App({ path }) {
   const lost = !paths.includes(path);
-  const [narrow, setNarrow] = useState(() => !onServer && isNarrow());
-  const [stop, setStop] = useState(() => {
-    const page = pages.findIndex(({ slug }) => slug && path === `/work/${slug}`);
-    return page > 0 ? toStop(page, !onServer && isNarrow()) : 0;
-  });
-  // The leaves between here and the last stop turn one after another.
-  const [from, setFrom] = useState(stop);
-  const [video, setVideo] = useState(null);
-  const [pull, setPull] = useState(null);
-  const [turning, setTurning] = useState(false);
-  const hold = useRef(null);
-  const book = useRef(null);
+  const [current, setCurrent] = useState(() => Math.max(0, modes.findIndex(({ id }) => path === `/work/${id}`)));
+  const [arrived, setArrived] = useState(!path.startsWith("/work/") || lost); // before the dial is first turned
+  const [index, setIndex] = useState(0);
+  const [{ narrow, upright }, setScreen] = useState(() => (onServer ? {} : measure()));
+  const [grid, setGrid] = useState(false);
+  const [look, setLook] = useState(0);
+  const [refocus, setRefocus] = useState(0);
+  const [playing, setPlaying] = useState(null);
+  const player = useRef(null);
+  const record = useRef(null);
+  const swipe = useRef(null);
+  const turnedAt = useRef(0);
 
-  const leaves = useMemo(() => {
-    const all = pages.map((page, number) => ({ page, number }));
-    if (narrow) return all.map((front) => [front, null]);
-    return all.filter((_, i) => i % 2 === 0).map((front, i) => [front, all[i * 2 + 1]]);
-  }, [narrow]);
-  const end = narrow ? leaves.length - 1 : leaves.length;
+  const mode = modes[current];
+  const view = arrived ? "intro" : mode.id;
+  const videos = arrived ? [showreel] : (mode.item?.videos ?? []);
+  const video = videos[index] ?? showreel;
+  const isWork = arrived || Boolean(mode.item);
 
-  useEffect(() => {
-    document.title = getMeta(path).title;
-  }, [path]);
+  // What the lens is pointed at in each mode.
+  const scene = isWork
+    ? { video, wide: video.wide || mode.item?.wide }
+    : view === "about"
+      ? {
+          video: {
+            title: "about",
+            url: "",
+            image: about.photo,
+            backdrop: about.photoWide && [null, about.photoWide],
+          },
+        }
+      : { video: last.videos.at(-1) ?? showreel, wide: true };
 
-  const turnTo = (next) => {
-    const target = Math.max(0, Math.min(end, next));
-    if (target === stop) return;
-    setFrom(stop);
-    setStop(target);
-    setTurning(true);
+  const pick = (next) => {
+    setCurrent(((next % modes.length) + modes.length) % modes.length);
+    setArrived(false);
+    setIndex(0);
   };
-  const goTo = (slug) => turnTo(toStop(pages.findIndex((page) => page.slug === slug), narrow));
+  const show = (next) => {
+    if (videos.length > 1) setIndex((next + videos.length) % videos.length);
+  };
+  const home = () => {
+    setCurrent(0);
+    setIndex(0);
+    setArrived(true);
+  };
 
-  // Keep the same page open when the layout changes.
   useEffect(() => {
-    const onResize = () => {
-      if (isNarrow() === narrow) return;
-      const page = narrow ? stop : Math.max(0, stop * 2 - 1);
-      const next = toStop(page, !narrow);
-      setNarrow(!narrow);
-      setFrom(next);
-      setStop(next);
-    };
+    document.title = lost && arrived
+      ? getMeta(path).title
+      : getMeta(mode.item && !arrived ? `/work/${mode.id}` : "/").title;
+  }, [path, lost, arrived, mode]);
+
+  useEffect(() => {
+    const onResize = () => setScreen(measure());
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [narrow, stop]);
+  }, []);
 
-  useEffect(() => {
-    const onKey = (event) => {
-      if (video || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === "ArrowRight" || event.key === "PageDown") turnTo(stop + 1);
-      if (event.key === "ArrowLeft" || event.key === "PageUp") turnTo(stop - 1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  const onKey = useEffectEvent((event) => {
+    if (playing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "ArrowDown") pick(arrived ? 0 : current + 1);
+    else if (event.key === "ArrowUp") pick(current - 1);
+    else if (event.key === "ArrowRight") show(index + 1);
+    else if (event.key === "ArrowLeft") show(index - 1);
+    else return;
+    event.preventDefault();
   });
+  // One notch of the dial for every push of the wheel.
+  const onWheel = useEffectEvent((event) => {
+    if (playing || Math.abs(event.deltaY) < 12) return;
+    const text = event.target.closest?.(".panel");
+    if (text && text.scrollHeight > text.clientHeight + 1) return;
+    if (event.timeStamp - turnedAt.current < 480) return;
+    turnedAt.current = event.timeStamp;
+    if (event.deltaY > 0) pick(arrived ? 0 : current + 1);
+    else pick(current - 1);
+  });
+  useEffect(() => {
+    const key = (event) => onKey(event);
+    const wheel = (event) => onWheel(event);
+    window.addEventListener("keydown", key);
+    window.addEventListener("wheel", wheel, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("wheel", wheel);
+    };
+  }, []);
 
-  // Dragging sideways carries the leaf along with the pointer.
-  const onPointerDown = (event) => {
-    if (event.button || event.target.closest("[data-still]")) return;
-    hold.current = { x: event.clientX, y: event.clientY, dragging: false, time: event.timeStamp };
-  };
-  const onPointerMove = (event) => {
-    const start = hold.current;
-    if (!start) return;
-    const x = event.clientX - start.x;
-    if (!start.dragging) {
-      if (Math.abs(x) < 9 || Math.abs(x) < Math.abs(event.clientY - start.y)) return;
-      start.dragging = true;
-      start.leaf = x < 0 ? stop : stop - 1;
-      book.current.setPointerCapture(event.pointerId);
-    }
-    if (start.leaf < 0 || start.leaf >= end) return;
-    const reach = book.current.clientWidth * (narrow ? 0.9 : 1);
-    const amount = x < 0 ? -x / reach : 1 - x / reach;
-    start.amount = Math.max(0, Math.min(1, amount));
-    setPull({ leaf: start.leaf, amount: start.amount });
-  };
-  const onPointerUp = (event) => {
-    const start = hold.current;
-    hold.current = null;
-    if (!start?.dragging || start.amount === undefined) return;
-    setPull(null);
-    const forward = start.leaf === stop;
-    const quick = event.timeStamp - start.time < 350;
-    const moved = forward ? start.amount : 1 - start.amount;
-    if (quick || moved > 0.28) turnTo(forward ? stop + 1 : stop - 1);
-  };
-
-  const isShown = (number) => {
-    if (onServer) return true;
-    const at = [stop, from, pull?.leaf, pull && pull.leaf + 1].filter((n) => n !== undefined && n !== null);
-    return at.some((place) =>
-      narrow ? number === place : number === place * 2 || number === place * 2 - 1
+  if (onServer) {
+    // For search engines: everything there is to read, on one page.
+    const ids = path === "/" ? ["intro", ...modes.map(({ id }) => id)] : [lost ? "intro" : mode.id];
+    return (
+      <main className="camera">
+        {ids.map((id, i) => (
+          <section key={id}>{panel(id, { as: i ? "h2" : "h1", index: 0 })}</section>
+        ))}
+      </main>
     );
+  }
+
+  const start = (which) => {
+    const box = record.current.getBoundingClientRect();
+    setPlaying({
+      video: which,
+      origin: `${box.left + box.width / 2}px ${box.top + box.height / 2}px`,
+    });
   };
-  const isOpen = (number) =>
-    narrow ? number === stop : number === stop * 2 || number === stop * 2 - 1;
-
-  const jump = Math.abs(stop - from);
-  const closed = narrow ? 0 : stop === 0 ? -1 : stop === end ? 1 : 0;
-  const face = (entry) =>
-    entry && (
-      <Page
-        page={entry.page}
-        number={entry.number}
-        playing={isOpen(entry.number) && !turning && !video}
-        shown={onServer || isOpen(entry.number)}
-        open={setVideo}
-        goTo={goTo}
-      />
-    );
-
-  const pagesOpen = narrow
-    ? `Page ${stop + 1}`
-    : stop === 0
-      ? "Cover"
-      : stop === end
-        ? "Back cover"
-        : `Pages ${stop * 2} and ${stop * 2 + 1}`;
 
   return (
-    <main className={narrow ? "is-narrow" : "is-spread"}>
-      {lost && (
-        <p className="lost" role="status">
-          That page was torn out. Here is the rest of the issue.
-        </p>
+    <main className={`camera view-${view} ${isWork ? "is-work" : "is-text"}${narrow ? " is-narrow" : ""}`}>
+      <Backdrop
+        {...scene}
+        upright={upright}
+        playing={!playing}
+        look={looks[look]}
+        playerRef={player}
+      />
+      {view === "process" && <Compare />}
+      <div className="shade" aria-hidden="true" />
+
+      {/* The picture itself: press to refocus, swipe to turn the dial */}
+      <div
+        className="picture"
+        data-picture
+        onPointerDown={(event) => {
+          swipe.current = { x: event.clientX, touch: event.pointerType !== "mouse" };
+        }}
+        onPointerUp={(event) => {
+          const moved = event.clientX - (swipe.current?.x ?? event.clientX);
+          if (swipe.current?.touch && Math.abs(moved) > 45) {
+            pick(moved < 0 ? (arrived ? 0 : current + 1) : current - 1);
+          } else setRefocus(refocus + 1);
+          swipe.current = null;
+        }}
+      >
+        <AnimatePresence>
+          {refocus > 0 && isWork && (
+            <motion.div
+              key={refocus}
+              className="breath"
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 0 }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+      {grid && <div className="grid" aria-hidden="true" />}
+      <div className="corners" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      {isWork && (
+        <Focus rest={narrow ? [0.5, 0.31] : (video.focus ?? [0.55, 0.4])} lock={`${view}${index}${refocus}`} />
       )}
 
-      <div className="table">
-        <div
-          className={`book${turning ? " is-turning" : ""}`}
-          ref={book}
-          style={{ "--closed": closed }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onDragStart={(event) => event.preventDefault()}
+      <header className="top">
+        <button type="button" className="logo" onClick={home}>
+          Agoyy
+        </button>
+        <Timecode />
+        <nav aria-label="Shortcuts">
+          <button type="button" onClick={() => pick(find("about"))}>
+            About
+          </button>
+          <button type="button" onClick={() => pick(find("contact"))}>
+            Contact
+          </button>
+        </nav>
+      </header>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.section
+          key={view}
+          className="panel"
+          aria-live="polite"
+          initial={{ opacity: 0, y: 34 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -18, transition: { duration: 0.16 } }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
-          {leaves.map(([front, back], i) => {
-            const near = isShown(front.number) || (back && isShown(back.number)) || jump > 1;
-            // In a long jump the leaves follow each other over.
-            const order = stop > from ? i - from : from - 1 - i;
-            const moves = order >= 0 && order < jump;
-            return (
-              <Sheet
-                key={`${narrow}-${i}`}
-                index={i}
-                count={leaves.length}
-                turned={i < stop ? 1 : 0}
-                delay={moves ? order * Math.min(0.1, 0.5 / jump) : 0}
-                pull={pull?.leaf === i ? pull.amount : null}
-                onSettled={() => {
-                  if (moves && order === jump - 1) setTurning(false);
-                }}
-                front={near || onServer ? face(front) : null}
-                back={near || onServer ? face(back) : null}
-              />
-            );
-          })}
-        </div>
+          {lost && arrived && <p className="lost">That page is out of frame. Start here instead.</p>}
+          {panel(view, { as: "h1", index, show })}
+        </motion.section>
+      </AnimatePresence>
+
+      {narrow ? <Strip current={current} pick={pick} /> : <Dial current={current} pick={pick} />}
+
+      <div className="shutter">
+        <button type="button" className="round" aria-label="Previous video" disabled={videos.length < 2} onClick={() => show(index - 1)}>
+          <ChevronLeft size={26} />
+        </button>
+        <button
+          type="button"
+          className="record"
+          ref={record}
+          aria-label={`Play ${video.title}`}
+          onClick={() => start(video)}
+        >
+          <i />
+        </button>
+        <button type="button" className="round" aria-label="Next video" disabled={videos.length < 2} onClick={() => show(index + 1)}>
+          <ChevronRight size={26} />
+        </button>
       </div>
 
-      <nav className="controls" aria-label="Pages">
-        <button type="button" onClick={() => turnTo(toStop(2, narrow))}>
-          Contents
-        </button>
+      <footer className="bottom">
+        <Meter playerRef={player} />
+        {isWork && (
+          <p>
+            <b>{video.title}</b>
+            {video.note && <span>{video.note}</span>}
+            {videos.length > 1 && (
+              <span>
+                {index + 1} of {videos.length}
+              </span>
+            )}
+          </p>
+        )}
         <div>
-          <button type="button" aria-label="Previous page" disabled={stop === 0} onClick={() => turnTo(stop - 1)}>
-            <ChevronLeft size={24} />
+          <button type="button" aria-pressed={grid} onClick={() => setGrid(!grid)}>
+            <Grid3x3 size={20} aria-hidden="true" /> Grid
           </button>
-          <input
-            type="range"
-            aria-label="Flip through the pages"
-            aria-valuetext={pagesOpen}
-            min={0}
-            max={end}
-            value={stop}
-            onChange={(event) => turnTo(Number(event.target.value))}
-          />
-          <button type="button" aria-label="Next page" disabled={stop === end} onClick={() => turnTo(stop + 1)}>
-            <ChevronRight size={24} />
+          <button type="button" onClick={() => setLook((look + 1) % looks.length)}>
+            Look: {looks[look]}
           </button>
         </div>
-        <button type="button" onClick={() => goTo("contact")}>
-          Contact
-        </button>
-        <span className="sr-only" aria-live="polite">
-          {pagesOpen}
-        </span>
-      </nav>
+      </footer>
 
-      {video && <Player video={video} close={() => setVideo(null)} />}
+      {playing && <Player {...playing} close={() => setPlaying(null)} />}
     </main>
   );
 }

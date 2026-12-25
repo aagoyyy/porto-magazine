@@ -1,0 +1,647 @@
+.camera {
+  --r0: min(300px, 35svh); /* radius of the dial */
+  position: fixed;
+  inset: 0;
+  overflow: clip; /* nothing outside may ever be scrolled into view */
+  user-select: none;
+}
+
+/* PICTURE */
+.backdrop,
+.layer,
+.compare,
+.shade,
+.picture,
+.grid,
+.breath {
+  position: absolute;
+  inset: 0;
+}
+
+.layer > :is(video, img),
+.compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.layer > .spill {
+  filter: blur(40px) brightness(0.6);
+  transform: scale(1.15);
+}
+
+.column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 54%;
+  aspect-ratio: 9 / 16;
+  transform: translateX(-50%);
+}
+
+.column > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.backdrop {
+  transition: filter 0.6s ease;
+}
+
+.look-warm {
+  filter: sepia(0.35) saturate(1.45) contrast(1.05);
+}
+
+.look-cold {
+  filter: hue-rotate(14deg) saturate(0.75) contrast(1.1) brightness(0.95);
+}
+
+.look-mono {
+  filter: grayscale(1) contrast(1.25);
+}
+
+/* Keeps white text readable over any footage */
+.shade {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.62), transparent 20%),
+    linear-gradient(transparent 70%, rgb(0 0 0 / 0.75)),
+    radial-gradient(ellipse 62% 78% at 8% 84%, rgb(0 0 0 / 0.74), transparent),
+    linear-gradient(270deg, rgb(0 0 0 / 0.72), transparent 36%);
+  pointer-events: none;
+}
+
+.is-text .shade {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.62), transparent 20%),
+    linear-gradient(90deg, rgb(0 0 0 / 0.84) 30%, rgb(0 0 0 / 0.25) 66%, rgb(0 0 0 / 0.72)),
+    linear-gradient(transparent 70%, rgb(0 0 0 / 0.7));
+}
+
+.picture {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.view-process .picture {
+  pointer-events: none;
+}
+
+.breath {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+
+.grid {
+  background:
+    linear-gradient(90deg, transparent calc(33.33% - 1px), rgb(255 255 255 / 0.5) 0 33.33%, transparent 0 66.66%, rgb(255 255 255 / 0.5) 0 calc(66.66% + 1px), transparent 0),
+    linear-gradient(transparent calc(33.33% - 1px), rgb(255 255 255 / 0.5) 0 33.33%, transparent 0 66.66%, rgb(255 255 255 / 0.5) 0 calc(66.66% + 1px), transparent 0);
+  pointer-events: none;
+}
+
+/* FRAMES */
+.corners {
+  position: absolute;
+  inset: 88px calc(var(--r0) + 200px) 108px var(--edge);
+  pointer-events: none;
+}
+
+.corners i,
+.focus-frame i {
+  --side: 58px;
+  position: absolute;
+  width: var(--side);
+  height: var(--side);
+  border: solid currentColor;
+  border-width: 3px 0 0 3px;
+}
+
+.focus-frame i {
+  --side: 34px;
+}
+
+.corners i:nth-child(1),
+.focus-frame i:nth-child(1) {
+  top: 0;
+  left: 0;
+}
+
+.corners i:nth-child(2),
+.focus-frame i:nth-child(2) {
+  top: 0;
+  right: 0;
+  rotate: 90deg;
+}
+
+.corners i:nth-child(3),
+.focus-frame i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  rotate: 180deg;
+}
+
+.corners i:nth-child(4),
+.focus-frame i:nth-child(4) {
+  bottom: 0;
+  left: 0;
+  rotate: 270deg;
+}
+
+.is-text .corners {
+  display: none;
+}
+
+.focus {
+  position: absolute;
+  top: calc(var(--y) * 1svh);
+  left: calc(var(--x) * 1vw);
+  pointer-events: none;
+}
+
+.focus-frame {
+  position: absolute;
+  width: 190px;
+  height: 220px;
+  margin: -110px 0 0 -95px;
+}
+
+/* TOP */
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 44px);
+  height: 76px;
+  padding: 0 var(--edge);
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.logo {
+  font-size: 31px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.timecode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timecode i {
+  width: 13px;
+  height: 13px;
+  background: var(--red);
+  border-radius: 50%;
+  animation: blink 1.6s steps(1) infinite;
+}
+
+@keyframes blink {
+  60% {
+    opacity: 0.15;
+  }
+}
+
+.top nav {
+  display: flex;
+  gap: clamp(4px, 1.4vw, 18px);
+  margin-left: auto;
+  margin-right: -10px;
+}
+
+.top nav button {
+  min-height: 44px;
+  padding: 0 10px;
+  font-weight: 600;
+}
+
+.top nav button:hover,
+.logo:hover {
+  color: var(--amber);
+}
+
+/* DIAL */
+.dial {
+  --r: calc(var(--r0) + 20px);
+  position: absolute;
+  top: calc(50% - 8px);
+  right: 0;
+  height: 0;
+}
+
+.dial-wheel,
+.dial-face {
+  position: absolute;
+  top: calc(var(--r0) * -1);
+  right: calc(var(--r0) * -1);
+  width: calc(var(--r0) * 2);
+  height: calc(var(--r0) * 2);
+  border-radius: 50%;
+}
+
+.dial-wheel {
+  background: repeating-conic-gradient(#17171a 0 1.2deg, #3b3b41 1.2deg 2.4deg);
+  touch-action: none;
+  cursor: grab;
+}
+
+.dial-wheel:active {
+  cursor: grabbing;
+}
+
+.dial-face {
+  background: var(--body);
+  pointer-events: none;
+  transform: scale(0.87);
+}
+
+.dial-mark {
+  position: absolute;
+  top: -10px;
+  right: calc(var(--r0) * 0.8);
+  border: 10px solid transparent;
+  border-right: 14px solid var(--amber);
+  border-left: 0;
+  pointer-events: none;
+}
+
+.dial button {
+  position: absolute;
+  padding: 8px 6px;
+  font-size: clamp(18px, 1.6vw, 23px);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgb(0 0 0 / 0.7);
+  transform: translateY(-50%);
+  transform-origin: right center;
+  transition:
+    color 0.25s ease,
+    font-size 0.25s ease;
+}
+
+.dial button:hover,
+.dial button.is-on,
+.strip .is-on {
+  color: var(--amber);
+}
+
+.dial button.is-on {
+  font-size: clamp(24px, 2.5vw, 36px);
+  font-weight: 700;
+}
+
+/* RECORD */
+.shutter {
+  position: absolute;
+  top: calc(50% - 8px);
+  right: calc(var(--r0) * 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.shutter > * {
+  pointer-events: auto;
+}
+
+.shutter .round:first-child {
+  rotate: 90deg;
+}
+
+.shutter .round:last-child {
+  rotate: 90deg;
+}
+
+.record {
+  width: 104px;
+  height: 104px;
+  padding: 8px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+}
+
+.record i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--red);
+  border-radius: 50%;
+  transition: transform 0.25s ease;
+}
+
+.record:hover i {
+  transform: scale(0.88);
+}
+
+.record:active i {
+  transform: scale(0.6);
+  border-radius: 26%;
+}
+
+/* BOTTOM */
+.bottom {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 44px);
+  height: 92px;
+  padding: 0 var(--edge);
+  pointer-events: none;
+}
+
+.bottom p {
+  display: flex;
+  gap: 22px;
+  white-space: nowrap;
+}
+
+.bottom > div:last-child {
+  display: flex;
+  gap: 8px;
+  margin-right: -10px;
+  margin-left: auto;
+}
+
+.bottom button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.bottom button:is(:hover, [aria-pressed="true"]) {
+  color: var(--amber);
+}
+
+.meter {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.meter > div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 40px;
+}
+
+.meter i {
+  width: 4px;
+  height: calc(var(--level) * 100%);
+  background: rgb(255 255 255 / 0.5);
+}
+
+.meter .is-done {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--done, 0%)) 0 0);
+}
+
+.meter .is-done i {
+  background: var(--amber);
+}
+
+/* BEFORE AND AFTER */
+.compare .after {
+  clip-path: inset(0 0 0 var(--at));
+}
+
+.compare.is-sample .before {
+  filter: grayscale(0.75) contrast(0.68) brightness(1.18);
+}
+
+.compare.is-sample .after {
+  filter: contrast(1.22) saturate(1.7) brightness(1.06);
+}
+
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--at);
+  z-index: 2;
+  width: 52px;
+  margin-left: -26px;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.compare-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 25px;
+  width: 2px;
+  background: #fff;
+}
+
+.compare-line svg {
+  position: absolute;
+  top: 30%;
+  left: 2px;
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  color: #111;
+  background: #fff;
+  border-radius: 50%;
+}
+
+/* VIDEO */
+.player {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  color: #fff;
+  background: #050505;
+  border: 0;
+  animation: iris 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes iris {
+  from {
+    clip-path: circle(40px at var(--at));
+  }
+  to {
+    clip-path: circle(150% at var(--at));
+  }
+}
+
+.player[open] {
+  display: grid;
+  place-items: center;
+}
+
+.player video {
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+.player iframe {
+  width: min(94vw, 150dvh);
+  height: 88dvh;
+  border: 0;
+}
+
+.player .round {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player,
+  .timecode i {
+    animation: none;
+  }
+
+  .backdrop {
+    transition: none;
+  }
+}
+
+/* PHONE */
+.is-narrow {
+  --edge: 18px;
+}
+
+.is-narrow .top {
+  height: 60px;
+}
+
+.is-narrow .logo {
+  font-size: 27px;
+}
+
+.is-narrow .shade {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.6), transparent 16%),
+    linear-gradient(transparent 34%, rgb(0 0 0 / 0.82) 72%);
+}
+
+.is-narrow.is-text .shade {
+  background: rgb(0 0 0 / 0.72);
+}
+
+.is-narrow.view-process .shade {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.6), transparent 16%),
+    linear-gradient(transparent 20%, rgb(0 0 0 / 0.88) 44%);
+}
+
+.is-narrow .corners {
+  inset: 72px 18px 262px;
+}
+
+.is-narrow .corners i {
+  --side: 40px;
+}
+
+.is-narrow .corners i:nth-child(n + 3),
+.is-text .bottom > div:last-child {
+  display: none;
+}
+
+.is-narrow .compare-line {
+  bottom: auto;
+  height: 33svh;
+}
+
+.is-narrow .focus-frame {
+  width: 150px;
+  height: 170px;
+  margin: -85px 0 0 -75px;
+}
+
+.strip {
+  position: absolute;
+  bottom: 172px;
+  left: 50%;
+}
+
+.strip > div {
+  position: relative;
+  display: flex;
+  width: max-content;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.strip button {
+  min-height: 44px;
+  padding: 0 13px;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.is-narrow .shutter {
+  top: auto;
+  right: 0;
+  bottom: 74px;
+  left: 0;
+  flex-direction: row;
+  justify-content: center;
+  gap: 38px;
+  transform: none;
+}
+
+.is-narrow .shutter .round {
+  rotate: none;
+}
+
+.is-narrow .record {
+  width: 88px;
+  height: 88px;
+}
+
+.is-narrow .bottom {
+  height: 64px;
+  gap: 10px;
+}
+
+.is-narrow :is(.meter, .bottom p span, .top .timecode span) {
+  display: none;
+}
+
+.is-narrow .bottom p {
+  overflow: hidden;
+  font-size: 17px;
+}
+
+.is-narrow .bottom b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.is-narrow .bottom button {
+  font-size: 17px;
+}
+
+.is-narrow .compare img {
+  object-position: 74% center;
+}

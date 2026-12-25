@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { readVideo } from "../lib/video";
 
-function Player({ video, close }) {
+// Opens like an iris from the record button.
+function Player({ video, origin, close }) {
   const dialog = useRef(null);
   const { kind, src } = readVideo(video.url);
 
@@ -14,6 +15,7 @@ function Player({ video, close }) {
     <dialog
       ref={dialog}
       className="player"
+      style={{ "--at": origin }}
       aria-label={video.title}
       onClose={close}
       onClick={(event) => event.target === dialog.current && dialog.current.close()}
@@ -28,11 +30,11 @@ function Player({ video, close }) {
           allowFullScreen
         />
       ) : (
-        <a href={video.url} target="_blank" rel="noopener noreferrer">
+        <a className="button" href={video.url} target="_blank" rel="noopener noreferrer">
           Open {video.title}
         </a>
       )}
-      <button type="button" aria-label="Close video" onClick={() => dialog.current.close()}>
+      <button type="button" className="round" aria-label="Close video" onClick={() => dialog.current.close()}>
         <X size={26} />
       </button>
     </dialog>

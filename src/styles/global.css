@@ -1,0 +1,62 @@
+@import "./reset.css";
+@import "./book.css";
+@import "./pages.css";
+
+:root {
+  --ink: #17110f;
+  --paper: #ffffff;
+  --table: #f3a6bd;
+  --blue: #1f3fd1;
+  --yellow: #ffd84a;
+  --grey: #6a625f;
+
+  --title: Gloock, "Playfair Display", Georgia, serif;
+  --text: "Source Serif 4", Georgia, serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--table);
+  font-family: var(--text);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+.masthead {
+  font-family: var(--title);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+button {
+  color: inherit;
+  background: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
